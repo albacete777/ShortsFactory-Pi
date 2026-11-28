@@ -74,6 +74,33 @@ Devuelve exclusivamente un objeto JSON válido, sin Markdown ni explicaciones, c
 """.strip()
 
 
+def normalizar_guion(guion: dict) -> dict:
+    """Completa omisiones previsibles del modelo sin inventar contenido."""
+    if not isinstance(guion, dict):
+        raise ValueError("Ollama no devolvió un objeto JSON")
+
+    escenas = guion.get("escenas")
+    if not isinstance(escenas, list) or len(escenas) != 7:
+        return guion
+
+    # Qwen 2.5 3B a veces deja vacía la narración de la primera escena,
+    # aunque sí genera el gancho. Reutilizamos ese mismo texto.
+    primera = escenas[0]
+    if isinstance(primera, dict) and not str(primera.get("narracion", "")).strip():
+        gancho = guion.get("gancho", "")
+        if isinstance(gancho, str) and gancho.strip():
+            primera["narracion"] = gancho.strip()
+
+    # El cierre puede omitirse en la escena aunque exista pregunta_final.
+    ultima = escenas[6]
+    if isinstance(ultima, dict) and not str(ultima.get("narracion", "")).strip():
+        pregunta = guion.get("pregunta_final", "")
+        if isinstance(pregunta, str) and pregunta.strip():
+            ultima["narracion"] = pregunta.strip()
+
+    return guion
+
+
 def validar_guion(guion: dict) -> None:
     campos = ("titulo", "gancho", "narracion", "escenas",
               "pregunta_final", "descripcion", "hashtags")
@@ -129,6 +156,7 @@ def generar_guion(tema: str) -> dict:
     if not contenido.strip():
         raise ValueError("Ollama devolvió una respuesta vacía")
     guion = json.loads(contenido)
+    guion = normalizar_guion(guion)
     validar_guion(guion)
     return guion
 
