@@ -11,7 +11,7 @@ def read_ram_gib():
 def read_model():
     p = Path("/proc/device-tree/model")
     if p.exists():
-        return p.read_bytes().replace(b"\\x00", b"").decode("utf-8", "replace")
+        return p.read_bytes().replace(b"\x00", b"").decode("utf-8", "replace")
     return platform.machine()
 
 def main():
@@ -24,5 +24,8 @@ def main():
     print(f"RAM total: {ram} GiB")
     print(f"Perfil: {profile}")
     print(f"Modelo Ollama sugerido: {model}")
-    if platform.machine() != "aarch64": print("AVISO: arquitectura distinta de ARM64.")
-if __name__ == "__main__": main()
+    if platform.machine() != "aarch64":
+        print("AVISO: arquitectura distinta de ARM64.")
+
+if __name__ == "__main__":
+    main()
