@@ -20,6 +20,43 @@ MODEL = os.getenv("SF_WRITER_MODEL", "qwen2.5:3b")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 SCENE_TIMES = ["0", "3", "9", "15", "21", "27", "34"]
 
+GUION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "titulo": {"type": "string"},
+        "gancho": {"type": "string"},
+        "narracion": {"type": "string"},
+        "escenas": {
+            "type": "array",
+            "minItems": 7,
+            "maxItems": 7,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "tiempo": {"type": "string", "enum": SCENE_TIMES},
+                    "visual": {"type": "string"},
+                    "narracion": {"type": "string"}
+                },
+                "required": ["tiempo", "visual", "narracion"],
+                "additionalProperties": False
+            }
+        },
+        "pregunta_final": {"type": "string"},
+        "descripcion": {"type": "string"},
+        "hashtags": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 5,
+            "items": {"type": "string"}
+        }
+    },
+    "required": [
+        "titulo", "gancho", "narracion", "escenas",
+        "pregunta_final", "descripcion", "hashtags"
+    ],
+    "additionalProperties": False
+}
+
 
 def crear_prompt(tema: str) -> str:
     return f"""
@@ -160,7 +197,7 @@ def generar_guion(tema: str) -> dict:
             "model": MODEL,
             "prompt": crear_prompt(tema),
             "stream": False,
-            "format": "json",
+            "format": GUION_SCHEMA,
             "options": {
                 "temperature": 0.2,
                 "num_ctx": 4096,
