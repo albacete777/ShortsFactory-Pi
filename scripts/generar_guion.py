@@ -59,9 +59,27 @@ GUION_SCHEMA = {
 
 
 def crear_prompt(tema: str) -> str:
+    # Para este tema concreto damos al modelo una escaleta científica verificada
+    # para evitar que un modelo pequeño invente cinco variantes de la misma idea.
+    if re.search(r"universo|cosmos|espacio", tema, re.IGNORECASE):
+        enfoque = """
+ESCALERA EDITORIAL OBLIGATORIA PARA LAS CINCO ESCENAS CENTRALES:
+1. Materia oscura: observamos sus efectos gravitatorios en galaxias, pero no sabemos qué la compone.
+2. Energía oscura: la expansión del universo se acelera; aún no sabemos qué causa esa aceleración.
+3. Asimetría materia-antimateria: el universo observable contiene mucha más materia que antimateria; no entendemos del todo por qué.
+4. Tensión de Hubble: distintos métodos para medir la expansión actual dan resultados incompatibles; su origen sigue en estudio.
+5. Ráfagas rápidas de radio: detectamos pulsos de radio brevísimos y muy energéticos; conocemos algunos posibles orígenes, pero no explicamos todos los casos.
+Cada escena central debe tratar SOLO el punto que le corresponde. No sustituyas estos cinco temas por agujeros negros, estrellas o preguntas genéricas.
+"""
+    else:
+        enfoque = """
+Elige cinco fenómenos realmente distintos y específicos del tema. Antes de redactar, asigna mentalmente un fenómeno único a cada escena central. No repitas el mismo objeto, causa o pregunta en escenas diferentes.
+"""
     return f"""
 Eres un guionista y director creativo especializado en YouTube Shorts de divulgación científica.
 Crea un Short sobre: {tema}
+
+{enfoque}
 
 REGLAS DE CONTENIDO
 - Español natural de España, tono curioso y directo. Sin saludos ni introducciones largas.
@@ -72,7 +90,12 @@ REGLAS DE CONTENIDO
 - No inventes nombres, cifras, descubrimientos ni explicaciones.
 - Diferencia lo observado de las hipótesis y deja claro qué se desconoce.
 - Cada misterio debe explicar brevemente qué se sabe y qué pregunta sigue sin respuesta.
-- No repitas ideas. No incluyas frases de relleno ni expresiones como "en la escena 2".
+- Las cinco escenas centrales deben ser claramente distintas: no repitas una pregunta con otras palabras.
+- Prohibido usar el mismo fenómeno en dos escenas centrales.
+- No uses fórmulas vacías como "sabemos que hay objetos" o "¿qué pasa cuando...?".
+- Explica un dato concreto y la incógnita real en cada escena.
+- No incluyas frases de relleno ni expresiones como "en la escena 2".
+- En los visuales, PROHIBIDO texto, letras, subtítulos, rótulos, carteles o interfaces; describe solo elementos visuales.
 - Usa frases cortas, naturales y fáciles de narrar.
 
 ESTRUCTURA OBLIGATORIA
