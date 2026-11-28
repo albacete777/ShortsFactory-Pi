@@ -31,26 +31,30 @@ OBJETIVO
 - Español natural de España.
 - Gancho inmediato en los primeros 2 segundos; no saludes.
 - Incluye exactamente cinco hechos, misterios o ideas diferentes.
-- Cada punto debe aportar información nueva y concreta.
-- No inventes datos científicos, históricos ni estadísticos.
-- Distingue claramente los hechos demostrados de las hipótesis.
-- Si no estás seguro de un dato, omítelo.
-- Narración ágil, frases breves y sin relleno.
+- Cada punto debe aportar información nueva, concreta y relacionada con el tema.
+- Prioriza hechos conocidos y preguntas científicas reales; no inventes descubrimientos.
+- Distingue claramente lo observado, lo demostrado y lo que sigue siendo una hipótesis.
+- No presentes especulaciones como hechos. Si no estás seguro, omite ese dato.
+- Evita afirmaciones absurdas o imposibles y tópicos sin explicación.
+- No uses frases de relleno como "En la escena 1", "En la escena final" o "Hoy te presentamos".
+- Narración ágil, frases completas, breves y fáciles de pronunciar.
 - La narración completa debe tener aproximadamente 85-105 palabras.
 - Termina con una pregunta que invite a comentar.
 
-ESCENAS
+ESCENAS Y COHERENCIA (MUY IMPORTANTE)
 - Devuelve exactamente 7 escenas.
 - Escena 1: gancho.
-- Escenas 2 a 6: los cinco contenidos, uno por escena.
+- Escenas 2 a 6: un contenido diferente por escena, en el mismo orden en que aparece en la narración.
 - Escena 7: cierre con la pregunta final.
+- Cada escena debe contener una o dos frases completas. Nunca cortes una frase por la mitad.
+- La narración de cada escena debe ser una parte literal y consecutiva de "narracion".
+- Al concatenar las siete narraciones de escena, en orden, debe reconstruirse "narracion" sin añadir ni quitar palabras.
+- El campo "visual" debe ilustrar exactamente el contenido hablado en ESA escena; no mezcles temas.
+- Visuales cinematográficos, verticales 9:16, sin texto incrustado.
 - Usa estos tiempos, en segundos: {", ".join(SCENE_TIMES)}.
-- Cada descripción visual debe representar lo que se narra en esa escena.
-- Imágenes cinematográficas, verticales 9:16, sin texto incrustado.
 
-El campo "narracion" debe reunir el texto hablado de todas las escenas en el orden correcto.
-El campo "gancho" debe coincidir con la narración de la primera escena.
-El campo "pregunta_final" debe aparecer en la narración de la última escena.
+El campo "gancho" debe coincidir literalmente con el inicio de la primera escena.
+El campo "pregunta_final" debe coincidir con la pregunta de la última escena.
 Incluye entre 3 y 5 hashtags relevantes, cada uno empezando por #.
 
 Devuelve exclusivamente un objeto JSON válido, sin Markdown ni explicaciones, con esta estructura:
@@ -74,8 +78,50 @@ Devuelve exclusivamente un objeto JSON válido, sin Markdown ni explicaciones, c
 """.strip()
 
 
+def dividir_en_oraciones(texto: str) -> list[str]:
+    """Divide el texto por finales de oración, sin cortar frases por palabras."""
+    texto = re.sub(r"\s+", " ", texto).strip()
+    if not texto:
+        return []
+    partes = re.split(r"(?<=[.!?])\s+", texto)
+    return [parte.strip() for parte in partes if parte.strip()]
+
+
+def repartir_oraciones(texto: str, cantidad: int = 7) -> list[str]:
+    """Reparte oraciones completas en bloques equilibrados y consecutivos."""
+    oraciones = dividir_en_oraciones(texto)
+    if len(oraciones) < cantidad:
+        raise ValueError(
+            f"La narración completa debe tener al menos {cantidad} frases para "
+            "asignar una o más frases completas a cada escena"
+        )
+
+    grupos = []
+    cursor = 0
+    for indice in range(cantidad):
+        grupos_restantes = cantidad - indice
+        oraciones_restantes = len(oraciones) - cursor
+        minimo = 1
+        maximo = oraciones_restantes - (grupos_restantes - 1)
+        objetivo = sum(len(x.split()) for x in oraciones[cursor:]) / grupos_restantes
+        mejor_fin = cursor + minimo
+        mejor_diferencia = float("inf")
+
+        for fin in range(cursor + minimo, cursor + maximo + 1):
+            palabras = sum(len(x.split()) for x in oraciones[cursor:fin])
+            diferencia = abs(palabras - objetivo)
+            if diferencia < mejor_diferencia:
+                mejor_diferencia = diferencia
+                mejor_fin = fin
+
+        grupos.append(" ".join(oraciones[cursor:mejor_fin]))
+        cursor = mejor_fin
+
+    return grupos
+
+
 def normalizar_guion(guion: dict) -> dict:
-    """Repara narraciones de escena omitidas usando la narración completa."""
+    """Reconstruye el desglose de escenas a partir de la narración completa."""
     if not isinstance(guion, dict):
         raise ValueError("Ollama no devolvió un objeto JSON")
 
@@ -83,45 +129,22 @@ def normalizar_guion(guion: dict) -> dict:
     if not isinstance(escenas, list) or len(escenas) != 7:
         return guion
 
-    # Si todas las escenas tienen narración, respetamos el desglose de Qwen.
-    faltan_narraciones = any(
-        not isinstance(escena, dict)
-        or not isinstance(escena.get("narracion"), str)
-        or not escena["narracion"].strip()
-        for escena in escenas
-    )
-    if not faltan_narraciones:
-        return guion
+    narracion = guion.get("narracion", "")
+    if not isinstance(narracion, str) or not narracion.strip():
+        raise ValueError("La narración completa está vacía")
 
-    narracion_completa = guion.get("narracion", "")
-    if not isinstance(narracion_completa, str) or not narracion_completa.strip():
-        # Último recurso: reconstruir desde el gancho, las escenas y la pregunta.
-        partes = [guion.get("gancho", "")]
-        partes.extend(
-            escena.get("narracion", "")
-            for escena in escenas
-            if isinstance(escena, dict)
-        )
-        partes.append(guion.get("pregunta_final", ""))
-        narracion_completa = " ".join(
-            parte.strip() for parte in partes
-            if isinstance(parte, str) and parte.strip()
-        )
+    bloques = repartir_oraciones(narracion, 7)
+    for indice, (escena, tiempo, bloque) in enumerate(
+        zip(escenas, SCENE_TIMES, bloques), start=1
+    ):
+        if not isinstance(escena, dict):
+            raise ValueError(f"La escena {indice} no es un objeto JSON")
+        escena["tiempo"] = tiempo
+        escena["narracion"] = bloque
 
-    palabras = narracion_completa.split()
-    if len(palabras) < 7:
-        raise ValueError(
-            "La narración completa es demasiado corta para repartirla entre 7 escenas"
-        )
-
-    # Reparte las palabras en siete bloques consecutivos y no vacíos.
-    base, resto = divmod(len(palabras), 7)
-    cursor = 0
-    for indice, escena in enumerate(escenas):
-        cantidad = base + (1 if indice < resto else 0)
-        escena["narracion"] = " ".join(palabras[cursor:cursor + cantidad])
-        cursor += cantidad
-
+    # Mantiene los campos auxiliares alineados con el texto que realmente se narra.
+    guion["gancho"] = bloques[0]
+    guion["pregunta_final"] = bloques[-1]
     return guion
 
 
@@ -168,9 +191,9 @@ def generar_guion(tema: str) -> dict:
             "stream": False,
             "format": "json",
             "options": {
-                "temperature": 0.4,
+                "temperature": 0.3,
                 "num_ctx": 4096,
-                "num_predict": 1200,
+                "num_predict": 1600,
             },
         },
         timeout=600,
