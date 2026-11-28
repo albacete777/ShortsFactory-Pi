@@ -23,128 +23,88 @@ SCENE_TIMES = ["0", "3", "9", "15", "21", "27", "34"]
 
 def crear_prompt(tema: str) -> str:
     return f"""
-Eres un guionista profesional especializado en YouTube Shorts educativos.
-Crea un guion original sobre este tema: {tema}
+Eres un guionista y director creativo especializado en YouTube Shorts de divulgación científica.
+Crea un Short sobre: {tema}
 
-OBJETIVO
-- Vídeo vertical 9:16 de aproximadamente 35-45 segundos.
-- Español natural de España.
-- Gancho inmediato en los primeros 2 segundos; no saludes.
-- Incluye exactamente cinco hechos, misterios o ideas diferentes.
-- Cada punto debe aportar información nueva, concreta y relacionada con el tema.
-- Prioriza hechos conocidos y preguntas científicas reales; no inventes descubrimientos.
-- Distingue claramente lo observado, lo demostrado y lo que sigue siendo una hipótesis.
-- No presentes especulaciones como hechos. Si no estás seguro, omite ese dato.
-- Evita afirmaciones absurdas o imposibles y tópicos sin explicación.
-- No uses frases de relleno como "En la escena 1", "En la escena final" o "Hoy te presentamos".
-- Narración ágil, frases completas, breves y fáciles de pronunciar.
-- La narración completa debe tener aproximadamente 85-105 palabras.
-- Termina con una pregunta que invite a comentar.
+REGLAS DE CONTENIDO
+- Español natural de España, tono curioso y directo. Sin saludos ni introducciones largas.
+- Duración aproximada: 35-45 segundos; entre 85 y 105 palabras habladas en total.
+- Incluye exactamente cinco misterios, preguntas o fenómenos DIFERENTES y concretos.
+- Si el tema es el universo, elige cinco cuestiones científicas reales que sigan investigándose.
+- No uses afirmaciones vagas como "las estrellas son más brillantes de lo esperado".
+- No inventes nombres, cifras, descubrimientos ni explicaciones.
+- Diferencia lo observado de las hipótesis y deja claro qué se desconoce.
+- Cada misterio debe explicar brevemente qué se sabe y qué pregunta sigue sin respuesta.
+- No repitas ideas. No incluyas frases de relleno ni expresiones como "en la escena 2".
+- Usa frases cortas, naturales y fáciles de narrar.
 
-ESCENAS Y COHERENCIA (MUY IMPORTANTE)
-- Devuelve exactamente 7 escenas.
-- Escena 1: gancho.
-- Escenas 2 a 6: un contenido diferente por escena, en el mismo orden en que aparece en la narración.
-- Escena 7: cierre con la pregunta final.
-- Cada escena debe contener una o dos frases completas. Nunca cortes una frase por la mitad.
-- La narración de cada escena debe ser una parte literal y consecutiva de "narracion".
-- Al concatenar las siete narraciones de escena, en orden, debe reconstruirse "narracion" sin añadir ni quitar palabras.
-- El campo "visual" debe ilustrar exactamente el contenido hablado en ESA escena; no mezcles temas.
-- Visuales cinematográficos, verticales 9:16, sin texto incrustado.
-- Usa estos tiempos, en segundos: {", ".join(SCENE_TIMES)}.
+ESTRUCTURA OBLIGATORIA
+- Devuelve exactamente 7 escenas con los tiempos indicados.
+- Escena 1 (0 s): gancho breve que despierte curiosidad, sin contar todavía los cinco puntos.
+- Escenas 2 a 6 (3, 9, 15, 21 y 27 s): un misterio distinto por escena. Cada una debe explicar ese misterio y nada de los otros.
+- Escena 7 (34 s): cierre y pregunta breve para comentarios.
+- Para CADA escena, escribe primero su narración y crea después un visual que represente literalmente esa narración.
+- El visual de una escena NO puede ilustrar el contenido de otra. Ejemplo: si la narración habla de agujeros negros, el visual debe mostrar un agujero negro, no una galaxia o un asteroide.
+- Describe imágenes cinematográficas verticales 9:16, sin letras, rótulos ni texto incrustado.
+- Cada escena debe tener una o dos frases completas. No cortes frases entre escenas.
+- No añadas números de escena a la narración.
 
-El campo "gancho" debe coincidir literalmente con el inicio de la primera escena.
-El campo "pregunta_final" debe coincidir con la pregunta de la última escena.
-Incluye entre 3 y 5 hashtags relevantes, cada uno empezando por #.
+IMPORTANTE SOBRE LA NARRACIÓN
+- No redactes una narración general para después repartirla.
+- La fuente principal son las siete escenas: escribe cada bloque de narración junto a su visual.
+- El programa unirá los siete campos "narracion" de las escenas, en orden, para crear la narración completa.
+- El gancho debe coincidir con el texto de la escena 1.
+- La pregunta_final debe ser la pregunta de la escena 7.
 
-Devuelve exclusivamente un objeto JSON válido, sin Markdown ni explicaciones, con esta estructura:
+Devuelve exclusivamente JSON válido, sin Markdown ni explicaciones, con esta estructura:
 {{
   "titulo": "Título breve y atractivo",
-  "gancho": "Frase inicial",
-  "narracion": "Narración completa del vídeo",
+  "gancho": "Texto hablado de la escena 1",
+  "narracion": "Repite aquí la unión literal de las siete narraciones en orden",
   "escenas": [
-    {{"tiempo": "0", "visual": "Descripción visual", "narracion": "Texto hablado"}},
-    {{"tiempo": "3", "visual": "Descripción visual", "narracion": "Texto hablado"}},
-    {{"tiempo": "9", "visual": "Descripción visual", "narracion": "Texto hablado"}},
-    {{"tiempo": "15", "visual": "Descripción visual", "narracion": "Texto hablado"}},
-    {{"tiempo": "21", "visual": "Descripción visual", "narracion": "Texto hablado"}},
-    {{"tiempo": "27", "visual": "Descripción visual", "narracion": "Texto hablado"}},
-    {{"tiempo": "34", "visual": "Descripción visual", "narracion": "Texto hablado"}}
+    {{"tiempo": "0", "visual": "Visual exclusivo del gancho", "narracion": "Gancho"}},
+    {{"tiempo": "3", "visual": "Visual del misterio 1", "narracion": "Misterio 1 explicado"}},
+    {{"tiempo": "9", "visual": "Visual del misterio 2", "narracion": "Misterio 2 explicado"}},
+    {{"tiempo": "15", "visual": "Visual del misterio 3", "narracion": "Misterio 3 explicado"}},
+    {{"tiempo": "21", "visual": "Visual del misterio 4", "narracion": "Misterio 4 explicado"}},
+    {{"tiempo": "27", "visual": "Visual del misterio 5", "narracion": "Misterio 5 explicado"}},
+    {{"tiempo": "34", "visual": "Visual del cierre", "narracion": "Pregunta final para comentarios"}}
   ],
-  "pregunta_final": "Pregunta para los comentarios",
+  "pregunta_final": "Pregunta de la escena 7",
   "descripcion": "Descripción breve para YouTube",
   "hashtags": ["#Ejemplo1", "#Ejemplo2", "#Ejemplo3"]
 }}
 """.strip()
 
 
-def dividir_en_oraciones(texto: str) -> list[str]:
-    """Divide el texto por finales de oración, sin cortar frases por palabras."""
-    texto = re.sub(r"\s+", " ", texto).strip()
-    if not texto:
-        return []
-    partes = re.split(r"(?<=[.!?])\s+", texto)
-    return [parte.strip() for parte in partes if parte.strip()]
-
-
-def repartir_oraciones(texto: str, cantidad: int = 7) -> list[str]:
-    """Reparte oraciones completas en bloques equilibrados y consecutivos."""
-    oraciones = dividir_en_oraciones(texto)
-    if len(oraciones) < cantidad:
-        raise ValueError(
-            f"La narración completa debe tener al menos {cantidad} frases para "
-            "asignar una o más frases completas a cada escena"
-        )
-
-    grupos = []
-    cursor = 0
-    for indice in range(cantidad):
-        grupos_restantes = cantidad - indice
-        oraciones_restantes = len(oraciones) - cursor
-        minimo = 1
-        maximo = oraciones_restantes - (grupos_restantes - 1)
-        objetivo = sum(len(x.split()) for x in oraciones[cursor:]) / grupos_restantes
-        mejor_fin = cursor + minimo
-        mejor_diferencia = float("inf")
-
-        for fin in range(cursor + minimo, cursor + maximo + 1):
-            palabras = sum(len(x.split()) for x in oraciones[cursor:fin])
-            diferencia = abs(palabras - objetivo)
-            if diferencia < mejor_diferencia:
-                mejor_diferencia = diferencia
-                mejor_fin = fin
-
-        grupos.append(" ".join(oraciones[cursor:mejor_fin]))
-        cursor = mejor_fin
-
-    return grupos
-
-
 def normalizar_guion(guion: dict) -> dict:
-    """Reconstruye el desglose de escenas a partir de la narración completa."""
+    """Construye la narración completa desde los bloques de escena."""
     if not isinstance(guion, dict):
         raise ValueError("Ollama no devolvió un objeto JSON")
 
     escenas = guion.get("escenas")
     if not isinstance(escenas, list) or len(escenas) != 7:
-        return guion
+        raise ValueError("El guion debe contener exactamente 7 escenas")
 
-    narracion = guion.get("narracion", "")
-    if not isinstance(narracion, str) or not narracion.strip():
-        raise ValueError("La narración completa está vacía")
-
-    bloques = repartir_oraciones(narracion, 7)
-    for indice, (escena, tiempo, bloque) in enumerate(
-        zip(escenas, SCENE_TIMES, bloques), start=1
+    narraciones = []
+    for indice, (escena, tiempo) in enumerate(
+        zip(escenas, SCENE_TIMES), start=1
     ):
         if not isinstance(escena, dict):
             raise ValueError(f"La escena {indice} no es un objeto JSON")
+        texto = escena.get("narracion")
+        if not isinstance(texto, str) or not texto.strip():
+            raise ValueError(f"Falta narración en la escena {indice}")
+        visual = escena.get("visual")
+        if not isinstance(visual, str) or not visual.strip():
+            raise ValueError(f"Falta descripción visual en la escena {indice}")
         escena["tiempo"] = tiempo
-        escena["narracion"] = bloque
+        escena["narracion"] = re.sub(r"\s+", " ", texto).strip()
+        narraciones.append(escena["narracion"])
 
-    # Mantiene los campos auxiliares alineados con el texto que realmente se narra.
-    guion["gancho"] = bloques[0]
-    guion["pregunta_final"] = bloques[-1]
+    guion["narracion"] = " ".join(narraciones)
+    guion["gancho"] = escenas[0]["narracion"]
+    guion["pregunta_final"] = escenas[6]["narracion"]
     return guion
 
 
@@ -164,16 +124,27 @@ def validar_guion(guion: dict) -> None:
         raise ValueError("El guion debe contener exactamente 7 escenas")
 
     for indice, (escena, tiempo) in enumerate(zip(escenas, SCENE_TIMES), start=1):
-        if not isinstance(escena, dict):
-            raise ValueError(f"La escena {indice} no es un objeto JSON")
-        for campo in ("tiempo", "visual", "narracion"):
-            if not isinstance(escena.get(campo), str) or not escena[campo].strip():
-                raise ValueError(f"Falta {campo} o está vacío en la escena {indice}")
         if escena["tiempo"] != tiempo:
             raise ValueError(
                 f"Tiempo incorrecto en escena {indice}: "
                 f"se esperaba {tiempo} y llegó {escena['tiempo']}"
             )
+        if not escena["visual"].strip() or not escena["narracion"].strip():
+            raise ValueError(f"La escena {indice} tiene campos vacíos")
+
+    narracion_escenas = " ".join(escena["narracion"] for escena in escenas)
+    if guion["narracion"] != narracion_escenas:
+        raise ValueError("La narración completa no coincide con la unión de las escenas")
+    if guion["gancho"] != escenas[0]["narracion"]:
+        raise ValueError("El gancho no coincide con la escena 1")
+    if guion["pregunta_final"] != escenas[6]["narracion"]:
+        raise ValueError("La pregunta final no coincide con la escena 7")
+
+    palabras = len(guion["narracion"].split())
+    if not 70 <= palabras <= 115:
+        raise ValueError(
+            f"La narración tiene {palabras} palabras; se esperaban entre 70 y 115"
+        )
 
     hashtags = guion["hashtags"]
     if not isinstance(hashtags, list) or not 3 <= len(hashtags) <= 5:
@@ -191,9 +162,9 @@ def generar_guion(tema: str) -> dict:
             "stream": False,
             "format": "json",
             "options": {
-                "temperature": 0.3,
+                "temperature": 0.2,
                 "num_ctx": 4096,
-                "num_predict": 1600,
+                "num_predict": 1800,
             },
         },
         timeout=600,
