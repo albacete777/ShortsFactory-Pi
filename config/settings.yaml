@@ -1,0 +1,28 @@
+project:
+  name: ShortsFactory-Pi
+  language: es
+  timezone: Europe/Madrid
+hardware:
+  auto_detect: true
+  allow_parallel_jobs: false
+ai:
+  provider: ollama
+  model_8gb: llama3.2:1b
+  model_16gb: llama3.2:3b
+  context: 2048
+video:
+  width: 720
+  height: 1280
+  fps: 30
+  format: mp4
+  codec: libx264
+publishing:
+  enabled: false
+  privacy: private
+  daily_target: 3
+content:
+  science: true
+  stories: true
+  relatable: true
+storage:
+  require_usb: true
