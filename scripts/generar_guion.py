@@ -75,7 +75,7 @@ Devuelve exclusivamente un objeto JSON válido, sin Markdown ni explicaciones, c
 
 
 def normalizar_guion(guion: dict) -> dict:
-    """Completa omisiones previsibles del modelo sin inventar contenido."""
+    """Repara narraciones de escena omitidas usando la narración completa."""
     if not isinstance(guion, dict):
         raise ValueError("Ollama no devolvió un objeto JSON")
 
@@ -83,20 +83,44 @@ def normalizar_guion(guion: dict) -> dict:
     if not isinstance(escenas, list) or len(escenas) != 7:
         return guion
 
-    # Qwen 2.5 3B a veces deja vacía la narración de la primera escena,
-    # aunque sí genera el gancho. Reutilizamos ese mismo texto.
-    primera = escenas[0]
-    if isinstance(primera, dict) and not str(primera.get("narracion", "")).strip():
-        gancho = guion.get("gancho", "")
-        if isinstance(gancho, str) and gancho.strip():
-            primera["narracion"] = gancho.strip()
+    # Si todas las escenas tienen narración, respetamos el desglose de Qwen.
+    faltan_narraciones = any(
+        not isinstance(escena, dict)
+        or not isinstance(escena.get("narracion"), str)
+        or not escena["narracion"].strip()
+        for escena in escenas
+    )
+    if not faltan_narraciones:
+        return guion
 
-    # El cierre puede omitirse en la escena aunque exista pregunta_final.
-    ultima = escenas[6]
-    if isinstance(ultima, dict) and not str(ultima.get("narracion", "")).strip():
-        pregunta = guion.get("pregunta_final", "")
-        if isinstance(pregunta, str) and pregunta.strip():
-            ultima["narracion"] = pregunta.strip()
+    narracion_completa = guion.get("narracion", "")
+    if not isinstance(narracion_completa, str) or not narracion_completa.strip():
+        # Último recurso: reconstruir desde el gancho, las escenas y la pregunta.
+        partes = [guion.get("gancho", "")]
+        partes.extend(
+            escena.get("narracion", "")
+            for escena in escenas
+            if isinstance(escena, dict)
+        )
+        partes.append(guion.get("pregunta_final", ""))
+        narracion_completa = " ".join(
+            parte.strip() for parte in partes
+            if isinstance(parte, str) and parte.strip()
+        )
+
+    palabras = narracion_completa.split()
+    if len(palabras) < 7:
+        raise ValueError(
+            "La narración completa es demasiado corta para repartirla entre 7 escenas"
+        )
+
+    # Reparte las palabras en siete bloques consecutivos y no vacíos.
+    base, resto = divmod(len(palabras), 7)
+    cursor = 0
+    for indice, escena in enumerate(escenas):
+        cantidad = base + (1 if indice < resto else 0)
+        escena["narracion"] = " ".join(palabras[cursor:cursor + cantidad])
+        cursor += cantidad
 
     return guion
 
