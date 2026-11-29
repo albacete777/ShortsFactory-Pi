@@ -83,7 +83,7 @@ Crea un Short sobre: {tema}
 
 REGLAS DE CONTENIDO
 - Español natural de España, tono curioso y directo. Sin saludos ni introducciones largas.
-- Duración aproximada: 35-45 segundos; entre 85 y 105 palabras habladas en total.
+- Duración aproximada: 35-45 segundos; objetivo estricto de 85-105 palabras habladas en total. La brevedad tiene prioridad sobre los adornos.
 - Incluye exactamente cinco misterios, preguntas o fenómenos DIFERENTES y concretos.
 - Si el tema es el universo, elige cinco cuestiones científicas reales que sigan investigándose.
 - No uses afirmaciones vagas como "las estrellas son más brillantes de lo esperado".
@@ -107,12 +107,14 @@ ESTRUCTURA OBLIGATORIA
 - El visual de una escena NO puede ilustrar el contenido de otra. Ejemplo: si la narración habla de agujeros negros, el visual debe mostrar un agujero negro, no una galaxia o un asteroide.
 - Describe imágenes cinematográficas verticales 9:16, sin letras, rótulos ni texto incrustado.
 - Cada escena debe tener una o dos frases completas. No cortes frases entre escenas.
+- PRESUPUESTO OBLIGATORIO DE PALABRAS HABLADAS: escena 1, 8-10 palabras; cada una de las escenas 2 a 6, 14-16 palabras; escena 7, 8-10 palabras. Total previsto: 86-100 palabras.
+- Cuenta las palabras de cada escena antes de responder. Si una escena supera su límite, reescríbela más corta. No añadas explicaciones ni detalles secundarios.
 - No añadas números de escena a la narración.
 
 IMPORTANTE SOBRE LA NARRACIÓN
 - No redactes una narración general para después repartirla.
 - La fuente principal son las siete escenas: escribe cada bloque de narración junto a su visual.
-- El programa unirá los siete campos "narracion" de las escenas, en orden, para crear la narración completa.
+- El programa unirá los siete campos "narracion" de las escenas, en orden, para crear la narración completa. No repitas la narración completa en el campo superior: déjalo como cadena vacía.
 - El gancho debe coincidir con el texto de la escena 1.
 - La pregunta_final debe ser la pregunta de la escena 7.
 
@@ -120,7 +122,7 @@ Devuelve exclusivamente JSON válido, sin Markdown ni explicaciones, con esta es
 {{
   "titulo": "Título breve y atractivo",
   "gancho": "Texto hablado de la escena 1",
-  "narracion": "Repite aquí la unión literal de las siete narraciones en orden",
+  "narracion": "",
   "escenas": [
     {{"tiempo": "0", "visual": "Visual exclusivo del gancho", "narracion": "Gancho"}},
     {{"tiempo": "3", "visual": "Visual del misterio 1", "narracion": "Misterio 1 explicado"}},
