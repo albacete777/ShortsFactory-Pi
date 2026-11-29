@@ -215,12 +215,13 @@ def validar_guion(guion: dict) -> None:
         raise ValueError("Todos los hashtags deben ser textos que empiecen por #")
 
 
-def generar_guion(tema: str) -> dict:
+def _consultar_ollama(prompt: str) -> dict:
+    """Solicita a Ollama un JSON que cumpla el esquema del guion."""
     respuesta = requests.post(
         f"{OLLAMA_URL}/api/generate",
         json={
             "model": MODEL,
-            "prompt": crear_prompt(tema),
+            "prompt": prompt,
             "stream": False,
             "format": GUION_SCHEMA,
             "options": {
@@ -235,11 +236,41 @@ def generar_guion(tema: str) -> dict:
     contenido = respuesta.json().get("response", "")
     if not contenido.strip():
         raise ValueError("Ollama devolvió una respuesta vacía")
-    guion = json.loads(contenido)
-    guion = normalizar_guion(guion)
+    return normalizar_guion(json.loads(contenido))
+
+
+def generar_guion(tema: str) -> dict:
+    """Genera el guion y hace una segunda pasada si excede el límite hablado."""
+    guion = _consultar_ollama(crear_prompt(tema))
+    palabras = len(guion["narracion"].split())
+
+    # Los modelos pequeños no siempre obedecen el presupuesto de palabras.
+    # En vez de rechazar el trabajo o cortar frases mecánicamente, pedimos
+    # una reescritura completa y breve conservando las siete escenas.
+    if palabras > 115:
+        prompt_breve = f"""
+Reescribe el siguiente guion para un YouTube Short. La versión recibida tiene
+{palabras} palabras habladas y debe quedar entre 85 y 105 palabras en total.
+
+REGLAS INNEGOCIABLES:
+- Devuelve exactamente las mismas 7 escenas y los tiempos 0, 3, 9, 15, 21, 27 y 34.
+- Conserva los cinco misterios distintos, uno en cada escena de la 2 a la 6.
+- No elimines ningún misterio ni inventes datos.
+- Mantén en cada escena la idea científica esencial: qué observamos y qué sigue sin saberse.
+- Reescribe con frases completas y naturales; no cortes frases ni elimines palabras sueltas.
+- Presupuesto por escena: escena 1, máximo 10 palabras; escenas 2 a 6, máximo 15 palabras cada una; escena 7, máximo 10 palabras.
+- La suma de las siete narraciones debe quedar entre 85 y 105 palabras.
+- Conserva los visuales si siguen representando literalmente la narración; si hace falta, ajústalos sin incluir texto, letras, subtítulos ni rótulos.
+- El campo superior "narracion" debe quedar vacío. "gancho" debe coincidir con la escena 1 y "pregunta_final" con la escena 7.
+- No añadas explicaciones ni comentarios. Devuelve solo JSON válido conforme al esquema.
+
+GUION QUE DEBES REESCRIBIR:
+${JSON.stringify(guion, null, 2)}
+""".strip()
+        guion = _consultar_ollama(prompt_breve)
+
     validar_guion(guion)
     return guion
-
 
 def guardar_guion(tema: str, guion: dict) -> Path:
     # ensure_usb_storage cancela la operación si el destino no está en un USB extraíble.
