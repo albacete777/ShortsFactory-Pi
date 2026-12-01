@@ -56,4 +56,4 @@ echo "Configuración: $CONFIG"
 echo "Tamaño del modelo: $(du -h "$MODEL" | cut -f1)"
 echo
 echo "Prueba de voz:"
-echo ""Hola. Esta es la voz de ShortsFactory." | $PYTHON -m piper -m \"$MODEL\" -f \"$DATA_ROOT/audio/prueba_voz.wav\""
+"$PYTHON" -m piper -m "$MODEL" -f "$DATA_ROOT/audio/prueba_voz.wav" -- "Hola. Esta es la voz de ShortsFactory."
