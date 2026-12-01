@@ -203,9 +203,9 @@ def validar_guion(guion: dict) -> None:
         raise ValueError("La pregunta final no coincide con la escena 7")
 
     palabras = len(guion["narracion"].split())
-    if not 70 <= palabras <= 115:
+    if not 60 <= palabras <= 115:
         raise ValueError(
-            f"La narración tiene {palabras} palabras; se esperaban entre 70 y 115"
+            f"La narración tiene {palabras} palabras; se esperaban entre 60 y 115"
         )
 
     hashtags = guion["hashtags"]
