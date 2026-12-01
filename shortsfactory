@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Lanzador principal de ShortsFactory-Pi.
+# Comprueba el USB, prepara Ollama y ejecuta el preflight del proyecto.
+set -Eeuo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$PROJECT_DIR"
+
+CONFIG_FILE="$PROJECT_DIR/config/launcher.conf"
+if [[ -f "$CONFIG_FILE" ]]; then
+  # Archivo local editable por el usuario.
+  # shellcheck disable=SC1090
+  source "$CONFIG_FILE"
+fi
+
+OLLAMA_SERVICE="${OLLAMA_SERVICE:-ollama}"
+OLLAMA_MODELS_SUBDIR="${OLLAMA_MODELS_SUBDIR:-ollama}"
+OLLAMA_AUTOCONFIGURE="${OLLAMA_AUTOCONFIGURE:-1}"
+OLLAMA_START_TIMEOUT="${OLLAMA_START_TIMEOUT:-90}"
+OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"
+RUN_PREFLIGHT="${RUN_PREFLIGHT:-1}"
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+info() { echo "[ShortsFactory] $*"; }
+
+[[ -x "$PROJECT_DIR/.venv/bin/python" ]] || die "No existe el entorno .venv. Ejecuta primero ./install.sh."
+[[ -f "$PROJECT_DIR/.env" ]] || die "No existe .env. Ejecuta primero ./install.sh."
+
+# Lee SF_DATA_ROOT sin ejecutar ni importar el resto del archivo .env.
+DATA_ROOT="$(grep -m1 '^SF_DATA_ROOT=' "$PROJECT_DIR/.env" | cut -d= -f2- || true)"
+DATA_ROOT="${DATA_ROOT%\"}"
+DATA_ROOT="${DATA_ROOT#\"}"
+DATA_ROOT="${DATA_ROOT%\'}"
+DATA_ROOT="${DATA_ROOT#\'}"
+[[ -n "$DATA_ROOT" ]] || die "SF_DATA_ROOT no está definido en .env."
+[[ -d "$DATA_ROOT" ]] || die "No existe $DATA_ROOT. Comprueba que el pendrive esté conectado."
+
+# Localiza el punto de montaje real que contiene los datos.
+USB_MOUNT="$(findmnt -n -o TARGET --target "$DATA_ROOT" 2>/dev/null | sed 's/\\040/ /g' || true)"
+USB_SOURCE="$(findmnt -n -o SOURCE --target "$DATA_ROOT" 2>/dev/null || true)"
+[[ -n "$USB_MOUNT" && -n "$USB_SOURCE" ]] || die "No se puede verificar el montaje de $DATA_ROOT. Conecta y monta el USB."
+
+PKNAME="$(lsblk -no PKNAME "$USB_SOURCE" 2>/dev/null | head -n1 | tr -d ' ' || true)"
+BASEDEV="${PKNAME:-$(basename "$USB_SOURCE")}"
+TRAN="$(lsblk -no TRAN "/dev/$BASEDEV" 2>/dev/null | head -n1 | tr -d ' ' || true)"
+REMOVABLE="$(lsblk -no RM "/dev/$BASEDEV" 2>/dev/null | head -n1 | tr -d ' ' || true)"
+[[ "$TRAN" == "usb" || "$REMOVABLE" == "1" ]] || die "$DATA_ROOT está en $USB_SOURCE, pero no se pudo confirmar que sea un dispositivo USB extraíble. No se iniciará Ollama."
+
+info "USB verificado: $USB_SOURCE montado en $USB_MOUNT"
+
+if [[ "$OLLAMA_AUTOCONFIGURE" == "1" ]] && command -v ollama >/dev/null 2>&1; then
+  command -v systemctl >/dev/null 2>&1 || die "No se encuentra systemctl; no se puede administrar el servicio de Ollama."
+  id ollama >/dev/null 2>&1 || die "No existe el usuario de sistema 'ollama'. Comprueba la instalación de Ollama."
+
+  MODELS_DIR="$DATA_ROOT/$OLLAMA_MODELS_SUBDIR"
+  mkdir -p "$MODELS_DIR"
+  [[ -w "$MODELS_DIR" ]] || die "No tienes permiso para escribir en $MODELS_DIR."
+  sudo -n true 2>/dev/null || sudo -v
+
+  if ! sudo -u ollama test -w "$MODELS_DIR"; then
+    die "El usuario del servicio Ollama no puede escribir en $MODELS_DIR. Ajusta los permisos del USB para que el usuario/grupo ollama tenga escritura y vuelve a ejecutar ./shortsfactory."
+  fi
+
+  # Crea un drop-in propio sin sobrescribir otros ajustes de systemd.
+  DROPIN_DIR="/etc/systemd/system/$OLLAMA_SERVICE.service.d"
+  DROPIN_FILE="$DROPIN_DIR/shortsfactory-usb.conf"
+  escape_systemd() {
+    local value="$1"
+    value="${value//\\/\\\\}"
+    value="${value//\"/\\\"}"
+    printf '%s' "$value"
+  }
+  MOUNT_ESCAPED="$(escape_systemd "$USB_MOUNT")"
+  MODELS_ESCAPED="$(escape_systemd "$MODELS_DIR")"
+  TEMP_CONFIG="$(mktemp)"
+  cat > "$TEMP_CONFIG" <<EOF
+[Unit]
+RequiresMountsFor="$MOUNT_ESCAPED"
+
+[Service]
+Environment="OLLAMA_MODELS=$MODELS_ESCAPED"
+EOF
+  sudo install -D -m 0644 "$TEMP_CONFIG" "$DROPIN_FILE"
+  rm -f "$TEMP_CONFIG"
+
+  info "Configuración de Ollama guardará los modelos en $MODELS_DIR"
+  sudo systemctl daemon-reload
+  sudo systemctl enable "$OLLAMA_SERVICE" >/dev/null
+  sudo systemctl restart "$OLLAMA_SERVICE"
+
+  info "Esperando a que Ollama responda..."
+  READY=0
+  for ((i=1; i<=OLLAMA_START_TIMEOUT; i++)); do
+    if curl --silent --fail "$OLLAMA_URL/api/tags" >/dev/null; then
+      READY=1
+      break
+    fi
+    sleep 1
+  done
+  [[ "$READY" == "1" ]] || {
+    sudo systemctl status "$OLLAMA_SERVICE" --no-pager -l || true
+    die "Ollama no respondió en $OLLAMA_URL tras ${OLLAMA_START_TIMEOUT}s."
+  }
+  info "Ollama está activo."
+elif [[ "$OLLAMA_AUTOCONFIGURE" == "1" ]]; then
+  info "Ollama no está instalado; se omite su arranque automático."
+fi
+
+if [[ "$RUN_PREFLIGHT" == "1" ]]; then
+  info "Iniciando comprobaciones del proyecto..."
+  exec "$PROJECT_DIR/start.sh" "$@"
+fi
+
+info "Configuración y arranque de Ollama completados."
