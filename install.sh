@@ -45,7 +45,7 @@ VIDEO_FPS=30
 EOF
 else echo "Ya existe .env; no se sobrescribe."; fi
 mkdir -p "$DATA_ROOT"/{scripts,audio,videos,assets,logs,tmp}
-chmod +x start.sh status.sh shortsfactory scripts/generar_guion.py
+chmod +x start.sh status.sh
 echo "Instalación base completada. Datos USB: $DATA_ROOT. Perfil: $PROFILE"
-echo "Inicia el proyecto con: ./shortsfactory"
-echo "Comprueba el sistema: ./status.sh"
+echo "Activa el entorno: source .venv/bin/activate"
+echo "Comprueba el sistema: python -m engine.pipeline"
