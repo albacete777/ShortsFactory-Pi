@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 MODEL="es_ES-davefx-medium"
 FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
-def run(cmd): subprocess.run(cmd,check=True)
+def run(cmd,cwd=None): subprocess.run(cmd,check=True,cwd=cwd)
 def slug(s): return re.sub(r"[^a-zA-Z0-9_-]+","_",s).strip("_")[:48] or "short"
 
 def crear_short(tema):
@@ -48,7 +48,7 @@ def crear_short(tema):
             "Outline=3,Shadow=1,Alignment=2,MarginV=90',format=yuv420p")
         run(["ffmpeg","-y","-loop","1","-i",record["local_file"],"-i",str(wav),"-vf",vf,
              "-r","30","-c:v","libx264","-preset","ultrafast","-tune","stillimage",
-             "-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(part)])
+             "-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(part)],cwd=work)
         parts.append(part)
     listing=work/"concat.txt"
     listing.write_text("".join(f"file '{p.name}'\n" for p in parts),encoding="utf-8")
